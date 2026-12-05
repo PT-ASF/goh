@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Guardians of Health (GOH) — Flow Cytometry Lab</title>
+  <style>
+    :root {
+      --bg: #ebe2dd;
+      --card: #fdfbfa;
+      --text: #805a41;
+      --muted: #9a7760;
+      --accent: #805a41;
+      --border: #d8c1b8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: #805a41;
+      color: #ebe2dd;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    header .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      background: rgba(235, 226, 221, 0.22);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      background: rgba(235, 226, 221, 0.16);
+      border: 1px solid rgba(235, 226, 221, 0.35);
+      color: #ebe2dd;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background: rgba(235, 226, 221, 0.28);
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* Landing / Start Screen — fits full 9:16 SVG on both laptop and phone */
+    #screen-start {
+      max-width: 100%;
+      background-color: #ebe2dd;
+      background-image: url("assets/goh-background.svg");
+      background-position: top center;
+      background-repeat: no-repeat;
+      background-size: auto 100%;
+      align-items: center;
+      padding-top: min(19vh, 185px);
+    }
+
+    @media (max-width: 600px) {
+      #screen-start { background-size: cover; }
+    }
+
+    #screen-start .card {
+      max-width: 600px;
+      width: 100%;
+      background: rgba(253, 251, 250, 0.93);
+      backdrop-filter: blur(6px);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(128, 90, 65, 0.08);
+      border: 1.5px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    h1, h2 { margin: 0 0 8px 0; color: var(--text); }
+    h1 { font-size: 1.38rem; }
+    h2 { font-size: 1.15rem; }
+    p { margin: 0 0 10px 0; line-height: 1.45; color: var(--text); font-size: 0.92rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .choice-btn {
+      background: #f7f2ef;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    .choice-btn.selected {
+      border-color: #805a41;
+      background: #efe5df;
+      box-shadow: 0 0 0 2px rgba(128, 90, 65, 0.22);
+    }
+
+    .choice-btn strong { display: block; font-size: 0.88rem; color: var(--text); line-height: 1.25; }
+    .choice-btn span { font-size: 0.75rem; color: var(--muted); }
+
+    .cyto-swatch {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      margin: 0 auto 6px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #805a41;
+      overflow: hidden;
+      padding: 3px;
+    }
+
+    .cyto-swatch img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .primary-btn {
+      background: #805a41;
+      color: #fdfbfa;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .primary-btn:disabled {
+      background: #c5b1a6;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      background: #e6d8d1;
+      color: #805a41;
+      border: 1px solid #d8c1b8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Split Screen Lab Layout */
+    #screen-lab {
+      padding: 8px;
+      overflow: hidden;
+      gap: 8px;
+    }
+
+    .tube-panel {
+      flex: 0 0 45%;
+      background: #0f172a;
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 2.5px solid #805a41;
+      touch-action: none;
+    }
+
+    .tube-banner {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      color: #ebe2dd;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid rgba(216, 193, 184, 0.35);
+    }
+
+    canvas#tubeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .worksheet-panel {
+      flex: 1;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 10px 12px;
+      overflow-y: auto;
+      border: 1.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ws-section-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .tally-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .tally-box {
+      background: #f7f2ef;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .tally-box .lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+      line-height: 1.15;
+    }
+
+    .tally-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tally-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid #b59b8d;
+      background: #fff;
+      color: #805a41;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .tally-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      min-width: 22px;
+    }
+
+    .total-bar {
+      margin-top: 6px;
+      background: #efe5df;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .total-bar span:last-child {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .opt-pill {
+      padding: 8px 4px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #f7f2ef;
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+
+    .opt-pill.active {
+      background: #805a41;
+      color: #fdfbfa;
+      border-color: #805a41;
+    }
+
+    .legend-row {
+      display: flex;
+      justify-content: space-around;
+      background: #f7f2ef;
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 10px;
+      margin: 8px 0;
+    }
+
+    .legend-item {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .legend-item img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 4px auto;
+    }
+
+    .feedback-box {
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    .feedback-box.good { background: #e6f0e8; border: 1px solid #9ec2a7; color: #2b4c35; }
+    .feedback-box.warn { background: #f9ebe0; border: 1px solid #e0b38d; color: #6e3b14; }
+
+    .sticker-badge {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      margin: 10px auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 5px solid #805a41;
+      box-shadow: 0 6px 18px rgba(128, 90, 65, 0.16);
+      font-weight: 800;
+      text-align: center;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header id="mainHeader">
+    <div class="title-wrap">
+      <span>🛡️ Guardians of Health</span>
+      <span class="badge">v1.1</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="helpBtn" style="display:none;" onclick="openTutorial()">? How to Play</button>
+      <button class="icon-btn" id="homeBtn" style="display:none;" onclick="goHome()">🏠 Home</button>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: LEVEL & FLOW CYTOMETER AVATAR -->
+  <section id="screen-start" class="screen active">
+    <div class="card">
+      <h1>Welcome to the Lab!</h1>
+      <p>Use your Flow Cytometer scanner to inspect B-cells and T-cells, count their shields and swords, and diagnose each sample.</p>
+
+      <div class="ws-section-title">1. Choose Your Level</div>
+      <div class="grid-2" id="levelGrid">
+        <button class="choice-btn" data-level="ks2" onclick="selectLevel('ks2', this)">
+          <strong>Key Stage 2</strong>
+          <span>Ages 7–11 (Starter)</span>
+        </button>
+        <button class="choice-btn" data-level="ks3" onclick="selectLevel('ks3', this)">
+          <strong>Key Stage 3</strong>
+          <span>Ages 11–14 (Explorer)</span>
+        </button>
+        <button class="choice-btn" data-level="ks4" onclick="selectLevel('ks4', this)">
+          <strong>Key Stage 4</strong>
+          <span>Ages 14–16 (GCSE Lab)</span>
+        </button>
+        <button class="choice-btn" data-level="adult" onclick="selectLevel('adult', this)">
+          <strong>Adult / Outreach</strong>
+          <span>Public & Researchers</span>
+        </button>
+      </div>
+
+      <div class="ws-section-title">2. Choose Your Cell &amp; Flow Cytometer Theme</div>
+      <div class="grid-3" id="cytoGrid">
+        <button class="choice-btn" data-cyto="0" onclick="selectCyto(0, this)">
+          <div class="cyto-swatch" style="background:#cee0eb;">
+            <img src="assets/B-cell-blue.svg" alt="Blue Cell" />
+          </div>
+          <strong>Blue Flow Cytometer</strong>
+          <span>Blue Cells</span>
+        </button>
+        <button class="choice-btn" data-cyto="1" onclick="selectCyto(1, this)">
+          <div class="cyto-swatch" style="background:#f8c2d8;">
+            <img src="assets/B-cell-pink.svg" alt="Pink Cell" />
+          </div>
+          <strong>Pink Flow Cytometer</strong>
+          <span>Pink Cells</span>
+        </button>
+        <button class="choice-btn" data-cyto="2" onclick="selectCyto(2, this)">
+          <div class="cyto-swatch" style="background:#ffdc9e;">
+            <img src="assets/B-cell-yellow.svg" alt="Yellow Cell" />
+          </div>
+          <strong>Yellow Flow Cytometer</strong>
+          <span>Yellow Cells</span>
+        </button>
+      </div>
+
+      <button class="primary-btn" id="startBtn" disabled onclick="startTutorial()">Enter Lab Briefing →</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: INTERACTIVE TUTORIAL -->
+  <section id="screen-tutorial" class="screen">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span class="badge" style="background:#e6d8d1; color:#805a41;" id="tutStepLabel">Step 1 of 3</span>
+        <button class="secondary-btn" style="padding:4px 10px; font-size:0.78rem;" onclick="beginLab()">Skip Tutorial</button>
+      </div>
+
+      <div id="tutContent"></div>
+
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="secondary-btn" id="tutPrevBtn" onclick="prevTut()" style="flex:1;">← Back</button>
+        <button class="primary-btn" id="tutNextBtn" onclick="nextTut()" style="flex:2;">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: SPLIT-SCREEN LAB -->
+  <section id="screen-lab" class="screen">
+    <div class="tube-panel" id="tubeContainer">
+      <div class="tube-banner">
+        <span class="pill" id="sampleTitlePill">Sample 1 of 2</span>
+        <span class="pill" id="markedCountPill">Tagged: 0</span>
+      </div>
+      <canvas id="tubeCanvas"></canvas>
+    </div>
+
+    <div class="worksheet-panel">
+      <div>
+        <div class="ws-section-title">1. Count Cells (Drag Flow Cytometer Scanner &amp; Tap Cells to Tag)</div>
+        <div class="tally-grid">
+          <div class="tally-box">
+            <span class="lbl">⚪ Naive Cells</span>
+            <div class="tally-controls">
+              <button class="tally-btn" onclick="adjCount('naive', -1)">−</button>
+              <span class="tally-val" id="val-naive">0</span>
+              <button class="tally-btn" onclick="adjCount('naive', 1)">+</button>
+            </div>
+          </div>
+          <div class="tally-box">
+            <span class="lbl">⚔️ T-Cell (Swords)</span>
+            <div class="tally-controls">
+              <button class="tally-btn" onclick="adjCount('sword', -1)">−</button>
+              <span class="tally-val" id="val-sword">0</span>
+              <button class="tally-btn" onclick="adjCount('sword', 1)">+</button>
+            </div>
+          </div>
+          <div class="tally-box">
+            <span class="lbl">🛡️ B-Cell (Shields)</span>
+            <div class="tally-controls">
+              <button class="tally-btn" onclick="adjCount('shield', -1)">−</button>
+              <span class="tally-val" id="val-shield">0</span>
+              <button class="tally-btn" onclick="adjCount('shield', 1)">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="total-bar">
+          <span>Total Cell Count (Naive + T-Cell + B-Cell)</span>
+          <span id="val-total-calc">0</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="ws-section-title">2. Degree of Protection</div>
+        <div class="option-row" id="protRow">
+          <button class="opt-pill" data-val="low" onclick="selectOption('prot', 'low', this)">Low / None<br><small>(&lt;25% armed)</small></button>
+          <button class="opt-pill" data-val="mod" onclick="selectOption('prot', 'mod', this)">Moderate<br><small>(25–50% armed)</small></button>
+          <button class="opt-pill" data-val="high" onclick="selectOption('prot', 'high', this)">High<br><small>(&gt;50% armed)</small></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="ws-section-title">3. Clinical Interpretation</div>
+        <div class="option-row" id="diagRow">
+          <button class="opt-pill" data-val="naive" onclick="selectOption('diag', 'naive', this)">Naive<br><small>(Unexposed)</small></button>
+          <button class="opt-pill" data-val="antibody" onclick="selectOption('diag', 'antibody', this)">Convalescent<br><small>(Antibody / Shield)</small></button>
+          <button class="opt-pill" data-val="cellular" onclick="selectOption('diag', 'cellular', this)">Convalescent<br><small>(Cellular / Sword)</small></button>
+        </div>
+      </div>
+
+      <div id="sampleFeedback"></div>
+
+      <button class="primary-btn" id="submitWsBtn" onclick="submitWorksheet()">Submit Worksheet</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: CHALLENGE QUESTION -->
+  <section id="screen-challenge" class="screen">
+    <div class="card">
+      <span class="badge" style="background:#f9ebe0; color:#805a41; border:1px solid #d8c1b8;">Lab Mastery Challenge</span>
+      <h2 style="margin-top:8px;" id="chalTitle">Challenge Question</h2>
+      <p id="chalPrompt"></p>
+      <div id="chalOptions" style="display:flex; flex-direction:column; gap:8px; margin:12px 0;"></div>
+      <div id="chalFeedback"></div>
+      <button class="primary-btn" id="chalNextBtn" style="display:none; margin-top:10px;" onclick="showComplete()">See Final Lab Badge →</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: COMPLETION & GOOGLE FORMS FEEDBACK -->
+  <section id="screen-complete" class="screen">
+    <div class="card" style="text-align:center;">
+      <h2>🎉 Lab Session Complete!</h2>
+      <div class="sticker-badge" id="finalSticker"></div>
+      <p id="finalSummary"></p>
+
+      <a class="primary-btn" id="feedbackLink" href="#" target="_blank" rel="noopener" style="background:#4d7c5b; margin-bottom:10px;">
+        📋 Share Feedback (Google Form)
+      </a>
+      <button class="secondary-btn" style="width:100%;" onclick="playMoreSamples()">
+        🔬 Test More Samples
+      </button>
+    </div>
+  </section>
+
+<script>
+  const GOOGLE_FORM_URL = "https://docs.google.com/forms/"; // <-- Paste your Google Form URL here
+
+  // Matches your exact SVG filenames: blue, pink, yellow
+  const CYTOMETERS = [
+    { name: "Blue Flow Cytometer",   cellColour: "blue",   ringColor: "#cee0eb" },
+    { name: "Pink Flow Cytometer",   cellColour: "pink",   ringColor: "#f8c2d8" },
+    { name: "Yellow Flow Cytometer", cellColour: "yellow", ringColor: "#ffdc9e" }
+  ];
+
+  // Weapon colours available for each cell colour in your assets folder:
+  const AVAILABLE_WEAPONS = {
+    blue:   ["G", "P", "Y"],
+    pink:   ["B", "G", "P", "Y"],
+    yellow: ["B", "G", "P"]
+  };
+
+  // Preload all your SVG files from assets/
+  const SVG_FILES = [
+    "B-cell-blue.svg", "B-cell-blue_G_shield.svg", "B-cell-blue_P_shield.svg", "B-cell-blue_Y_shield.svg",
+    "B-cell-pink.svg", "B-cell-pink_B_shield.svg", "B-cell-pink_G_shield.svg", "B-cell-pink_P_shield.svg", "B-cell-pink_Y_shield.svg",
+    "B-cell-yellow.svg", "B-cell-yellow_B_shield.svg", "B-cell-yellow_G_shield.svg", "B-cell-yellow_P_shield.svg",
+    "T-cell-blue.svg", "T-cell-blue_G_sword.svg", "T-cell-blue_P_sword.svg", "T-cell-blue_Y_sword.svg",
+    "T-cell-pink.svg", "T-cell-pink_B_sword.svg", "T-cell-pink_G_sword.svg", "T-cell-pink_P_sword.svg", "T-cell-pink_Y_sword.svg",
+    "T-cell-yellow.svg", "T-cell-yellow_B_sword.svg", "T-cell-yellow_G_sword.svg", "T-cell-yellow_P_sword.svg",
+    "G-cell-blue.svg", "G-cell-pink.svg", "M-cell-blue.svg", "M-cell-pink.svg",
+    "cytometer.svg", "tube.svg"
+  ];
+
+  const SPRITES = {};
+  SVG_FILES.forEach(file => {
+    const img = new Image();
+    img.src = `assets/${file}`;
+    img.onload = () => {
+      SPRITES[file] = img;
+      if (document.getElementById("screen-lab").classList.contains("active")) drawTube();
+    };
+  });
+
+  // Helper that picks the exact SVG filename from your assets folder
+  function getCellSvgName(cellType, cellColour, weaponColour) {
+    if (cellType === "naive-b") return `B-cell-${cellColour}.svg`;
+    if (cellType === "naive-t") return `T-cell-${cellColour}.svg`;
+    if (cellType === "naive-g") return cellColour === "pink" ? "G-cell-pink.svg" : "G-cell-blue.svg";
+    if (cellType === "naive-m") return cellColour === "pink" ? "M-cell-pink.svg" : "M-cell-blue.svg";
+    if (cellType === "shield")  return `B-cell-${cellColour}_${weaponColour}_shield.svg`;
+    if (cellType === "sword")   return `T-cell-${cellColour}_${weaponColour}_sword.svg`;
+    return `B-cell-${cellColour}.svg`;
+  }
+
+  const SAMPLE_BANK = {
+    ks2: [
+      { id: "KS2-A", label: "Patient Sam",   naive: 9,  sword: 1,  shield: 0, note: "Almost all B-cells and T-cells are naive (unarmed) with no weapons yet." },
+      { id: "KS2-B", label: "Patient Maya",  naive: 2,  sword: 1,  shield: 7, note: "Lots of B-cells with Shields! Maya has strong antibody protection." },
+      { id: "KS2-C", label: "Patient Leo",   naive: 2,  sword: 7,  shield: 1, note: "Lots of T-cells with Swords! Leo has strong cellular protection." },
+      { id: "KS2-D", label: "Patient Priya", naive: 6,  sword: 2,  shield: 2, note: "A moderate mix of armed B-cells and T-cells giving partial protection." }
+    ],
+    ks3: [
+      { id: "KS3-A", label: "Case #101", naive: 14, sword: 1,  shield: 1, note: "Only 2 of 16 cells (12.5%) are armed — a Naive individual." },
+      { id: "KS3-B", label: "Case #102", naive: 4,  sword: 2,  shield: 10, note: "75% armed with dominant B-cell Shields (antibody-biased)." },
+      { id: "KS3-C", label: "Case #103", naive: 4,  sword: 10, shield: 2, note: "75% armed with dominant T-cell Swords (cellular-biased)." },
+      { id: "KS3-D", label: "Case #104", naive: 10, sword: 1,  shield: 5, note: "37.5% armed (Moderate protection), leaning toward B-cell Shields." }
+    ],
+    ks4: [
+      { id: "KS4-A", label: "Donor 01", naive: 21, sword: 2,  shield: 1,  note: "Only 12.5% effector/memory cells — immunologically Naive." },
+      { id: "KS4-B", label: "Donor 02", naive: 5,  sword: 4,  shield: 15, note: "79% activated; strong humoral (B-cell Shield / antibody) bias." },
+      { id: "KS4-C", label: "Donor 03", naive: 6,  sword: 14, shield: 4,  note: "75% activated; strong cell-mediated (T-cell Sword) bias." },
+      { id: "KS4-D", label: "Donor 04", naive: 14, sword: 7,  shield: 3,  note: "42% armed (Moderate); predominantly T-cell cellular response." }
+    ],
+    adult: [
+      { id: "ADV-1", label: "Subject Alpha", naive: 18, sword: 1,  shield: 1,  note: "Baseline seronegative / Naive profile (10% armed)." },
+      { id: "ADV-2", label: "Subject Beta",  naive: 4,  sword: 3,  shield: 13, note: "80% armed; robust humoral/neutralizing B-cell antibody profile." },
+      { id: "ADV-3", label: "Subject Gamma", naive: 4,  sword: 13, shield: 3,  note: "80% armed; robust cytotoxic/helper T-cell cellular profile." },
+      { id: "ADV-4", label: "Subject Delta", naive: 12, sword: 2,  shield: 6,  note: "40% armed (Moderate protection), antibody-leaning." }
+    ]
+  };
+
+  const CHALLENGES = {
+    ks2: {
+      prompt: "A new patient has 10 cells in total: 2 plain cells, 7 B-cells with Shields, and 1 T-cell with a Sword. Which statement is true?",
+      options: [
+        "They are a Naive individual with no protection.",
+        "They have High protection, mostly from B-cell Shields (antibodies).",
+        "They have High protection, mostly from T-cell Swords."
+      ],
+      correct: 1,
+      explanation: "8 out of 10 cells have weapons (High protection), and 7 of those are B-cell Shields!"
+    },
+    ks3: {
+      prompt: "A virus hides inside infected body cells where floating antibodies cannot reach it. Which immune cell from our kit is best at finding and destroying infected cells?",
+      options: [
+        "T-cells with Swords (Cellular immunity)",
+        "B-cells with Shields (Antibody immunity)",
+        "Unarmed Naive cells"
+      ],
+      correct: 0,
+      explanation: "T-cells with Swords represent cellular immunity (cytotoxic T-cells), which target virus-infected cells directly."
+    },
+    ks4: {
+      prompt: "Sample X has 20 total cells: 12 Naive, 2 T-cell Swords, and 6 B-cell Shields. How should this sample be scored on the worksheet?",
+      options: [
+        "High protection — Convalescent (Cellular-biased)",
+        "Low protection — Naive individual",
+        "Moderate protection (40% armed) — Convalescent (Antibody-biased)"
+      ],
+      correct: 2,
+      explanation: "8 of 20 cells are armed (40% = Moderate protection), and B-cell Shields outnumber T-cell Swords 6 to 2."
+    },
+    adult: {
+      prompt: "If a new viral variant mutates its outer surface protein so neutralizing antibodies bind poorly, which immune arm in our flow cytometry assay often still recognizes conserved internal viral peptides?",
+      options: [
+        "Naive B-cells immediately block the virus without prior memory",
+        "T-cells with Swords (CD8+ / CD4+ cellular responses)",
+        "Neither — all immune recognition is lost completely"
+      ],
+      correct: 1,
+      explanation: "T-cells (Swords) recognize short peptides often derived from conserved internal viral proteins, helping prevent severe disease even when surface antibodies (Shields) wane."
+    }
+  };
+
+  let state = {
+    level: null,
+    cytoIdx: null,
+    tutStep: 0,
+    samplesDone: 0,
+    score: 0,
+    usedSampleIds: [],
+    currentSample: null,
+    cells: [],
+    counts: { naive: 0, sword: 0, shield: 0 },
+    prot: null,
+    diag: null,
+    submitted: false,
+    lens: { x: 160, y: 120, active: false }
+  };
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    document.getElementById("helpBtn").style.display = (id === "screen-lab") ? "inline-block" : "none";
+    document.getElementById("homeBtn").style.display = (id !== "screen-start") ? "inline-block" : "none";
+  }
+
+  function goHome() {
+    state.currentSample = null;
+    state.samplesDone = 0;
+    state.score = 0;
+    state.usedSampleIds = [];
+    showScreen("screen-start");
+  }
+
+  function selectLevel(lvl, btn) {
+    state.level = lvl;
+    document.querySelectorAll("#levelGrid .choice-btn").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    checkStartReady();
+  }
+
+  function selectCyto(idx, btn) {
+    state.cytoIdx = idx;
+    document.querySelectorAll("#cytoGrid .choice-btn").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    checkStartReady();
+  }
+
+  function checkStartReady() {
+    document.getElementById("startBtn").disabled = !(state.level && state.cytoIdx !== null);
+  }
+
+  function startTutorial() {
+    state.tutStep = 0;
+    renderTut();
+    showScreen("screen-tutorial");
+  }
+
+  function openTutorial() {
+    state.tutStep = 0;
+    renderTut();
+    showScreen("screen-tutorial");
+  }
+
+  function renderTut() {
+    const col = CYTOMETERS[state.cytoIdx || 0].cellColour;
+    const wCol = AVAILABLE_WEAPONS[col][0];
+    const slides = [
+      {
+        title: "1. Meet Your B-Cells and T-Cells",
+        body: `
+          <p>Inside each sample tube are immune cells. Look closely for weapons:</p>
+          <div class="legend-row">
+            <div class="legend-item">
+              <img src="assets/B-cell-${col}.svg" alt="Naive Cell" />
+              Naive Cell<br><small>No weapons</small>
+            </div>
+            <div class="legend-item">
+              <img src="assets/T-cell-${col}_${wCol}_sword.svg" alt="T-Cell Sword" />
+              T-Cell (Swords)<br><small>Cellular defense</small>
+            </div>
+            <div class="legend-item">
+              <img src="assets/B-cell-${col}_${wCol}_shield.svg" alt="B-Cell Shield" />
+              B-Cell (Shields)<br><small>Antibody defense</small>
+            </div>
+          </div>
+          <p>A <strong>Naive</strong> sample has mostly unarmed cells. A <strong>Convalescent</strong> sample has lots of Swords or Shields!</p>
+        `
+      },
+      {
+        title: "2. Use Your Flow Cytometer Scanner",
+        body: `
+          <p>The cells in the tube are tiny! <strong>Drag your finger</strong> across the sample tube on the top half of the screen to move your magnifying scanner.</p>
+          <p><strong>Tap any cell</strong> inside the scanner lens to lock a coloured tracking ring around it so you never count the same cell twice.</p>
+        `
+      },
+      {
+        title: "3. Fill Out Your Worksheet",
+        body: `
+          <p>On the bottom half of the screen:</p>
+          <p>1️⃣ Record <strong>Naive Cells</strong>, <strong>T-Cell (Swords)</strong>, and <strong>B-Cell (Shields)</strong> (the Total Cell Count calculates automatically).<br>
+             2️⃣ Pick the <strong>Degree of Protection</strong> (Low, Moderate, or High).<br>
+             3️⃣ Decide the patient's <strong>Clinical Diagnosis</strong>.</p>
+          <p>Complete <strong>2 samples</strong> to unlock the Mastery Challenge!</p>
+        `
+      }
+    ];
+
+    const slide = slides[state.tutStep];
+    document.getElementById("tutStepLabel").textContent = `Step ${state.tutStep + 1} of ${slides.length}`;
+    document.getElementById("tutContent").innerHTML = `<h2>${slide.title}</h2>${slide.body}`;
+    document.getElementById("tutPrevBtn").style.visibility = state.tutStep === 0 ? "hidden" : "visible";
+    document.getElementById("tutNextBtn").textContent = (state.tutStep === slides.length - 1) ? "Start Lab →" : "Next →";
+  }
+
+  function nextTut() {
+    if (state.tutStep < 2) {
+      state.tutStep++;
+      renderTut();
+    } else {
+      beginLab();
+    }
+  }
+
+  function prevTut() {
+    if (state.tutStep > 0) {
+      state.tutStep--;
+      renderTut();
+    }
+  }
+
+  function beginLab() {
+    showScreen("screen-lab");
+    if (!state.currentSample) {
+      loadNextSample();
+    } else {
+      resizeCanvas();
+      drawTube();
+    }
+  }
+
+  function loadNextSample() {
+    const pool = SAMPLE_BANK[state.level];
+    let available = pool.filter(s => !state.usedSampleIds.includes(s.id));
+    if (available.length === 0) {
+      state.usedSampleIds = [];
+      available = pool;
+    }
+    const chosen = available[Math.floor(Math.random() * available.length)];
+    state.usedSampleIds.push(chosen.id);
+    state.currentSample = chosen;
+    state.submitted = false;
+    state.counts = { naive: 0, sword: 0, shield: 0 };
+    state.prot = null;
+    state.diag = null;
+
+    ["naive", "sword", "shield"].forEach(k => document.getElementById(`val-${k}`).textContent = "0");
+    document.getElementById("val-total-calc").textContent = "0";
+    document.querySelectorAll(".opt-pill").forEach(b => b.classList.remove("active"));
+    document.getElementById("sampleFeedback").innerHTML = "";
+    const subBtn = document.getElementById("submitWsBtn");
+    subBtn.textContent = "Submit Worksheet";
+    subBtn.onclick = submitWorksheet;
+
+    const sampleNum = (state.samplesDone % 2) + 1;
+    document.getElementById("sampleTitlePill").textContent = `Sample ${sampleNum} of 2 — ${chosen.label}`;
+    document.getElementById("markedCountPill").textContent = "Tagged: 0";
+
+    const cellColour = CYTOMETERS[state.cytoIdx].cellColour;
+    const validWeapons = AVAILABLE_WEAPONS[cellColour];
+    const weaponColour = validWeapons[state.samplesDone % validWeapons.length];
+
+    const list = [];
+    for (let i = 0; i < chosen.naive; i++) {
+      if ((state.level === "ks4" || state.level === "adult") && i % 4 === 2 && cellColour !== "yellow") {
+        list.push("naive-g");
+      } else if ((state.level === "ks4" || state.level === "adult") && i % 4 === 3 && cellColour !== "yellow") {
+        list.push("naive-m");
+      } else {
+        list.push(i % 2 === 0 ? "naive-b" : "naive-t");
+      }
+    }
+    for (let i = 0; i < chosen.sword; i++)  list.push("sword");
+    for (let i = 0; i < chosen.shield; i++) list.push("shield");
+
+    resizeCanvas();
+    const canvas = document.getElementById("tubeCanvas");
+    const w = canvas.width;
+    const h = canvas.height;
+    const padX = Math.max(46, w * 0.16);
+    const padY = 46;
+
+    state.cells = [];
+    list.forEach(type => {
+      let x, y, tries = 0;
+      do {
+        x = padX + Math.random() * (w - padX * 2);
+        y = padY + Math.random() * (h - padY - 24);
+        tries++;
+      } while (tries < 40 && state.cells.some(c => Math.hypot(c.x - x, c.y - y) < 26));
+      const svgFile = getCellSvgName(type, cellColour, weaponColour);
+      state.cells.push({ type, svgFile, x, y, tagged: false });
+    });
+
+    state.lens.x = w / 2;
+    state.lens.y = h / 2;
+    drawTube();
+  }
+
+  function resizeCanvas() {
+    const box = document.getElementById("tubeContainer");
+    const canvas = document.getElementById("tubeCanvas");
+    if (box.clientWidth > 0 && box.clientHeight > 0) {
+      canvas.width = box.clientWidth;
+      canvas.height = box.clientHeight;
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    if (document.getElementById("screen-lab").classList.contains("active")) {
+      resizeCanvas();
+      drawTube();
+    }
+  });
+
+  function drawCell(ctx, cell, scale) {
+    const size = 32 * scale;
+    const ringColor = CYTOMETERS[state.cytoIdx].ringColor;
+    ctx.save();
+    ctx.translate(cell.x, cell.y);
+
+    const img = SPRITES[cell.svgFile];
+    if (img) {
+      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = ringColor;
+      ctx.fill();
+    }
+
+    if (cell.tagged) {
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.52, 0, Math.PI * 2);
+      ctx.lineWidth = 2.6 * scale;
+      ctx.strokeStyle = ringColor;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawScene(ctx, w, h, scale) {
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, w, h);
+
+    if (SPRITES["tube.svg"]) {
+      ctx.drawImage(SPRITES["tube.svg"], w * 0.08, 28, w * 0.84, h - 36);
+    } else {
+      ctx.fillStyle = "rgba(216, 193, 184, 0.12)";
+      ctx.strokeStyle = "rgba(216, 193, 184, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(w * 0.08, 34, w * 0.84, h - 44, 24);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    state.cells.forEach(c => drawCell(ctx, c, scale));
+  }
+
+  function drawCurvedLabel(ctx, text, cx, cy, radius, color) {
+    ctx.save();
+    ctx.font = "800 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // Subtle dark halo so pastel text stays crisp over cells and tube edges
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = "round";
+
+    const chars = text.split("");
+    const stepAngle = 10.5 / radius;
+    const totalAngle = stepAngle * (chars.length - 1);
+    const startAngle = -Math.PI / 2 - totalAngle / 2;
+
+    chars.forEach((ch, i) => {
+      const angle = startAngle + i * stepAngle;
+      ctx.save();
+      ctx.translate(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+      ctx.rotate(angle + Math.PI / 2);
+      ctx.strokeText(ch, 0, 0);
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  function drawTube() {
+    const canvas = document.getElementById("tubeCanvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+
+    drawScene(ctx, w, h, 0.72);
+
+    const lx = state.lens.x;
+    const ly = state.lens.y;
+    const lensRadius = Math.min(w, h) * 0.25;
+    const zoom = 2.6;
+    const ringColor = CYTOMETERS[state.cytoIdx].ringColor;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(lx, ly, lensRadius, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.translate(lx, ly);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-lx, -ly);
+    drawScene(ctx, w, h, 0.85);
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(lx, ly, lensRadius, 0, Math.PI * 2);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = ringColor;
+    ctx.stroke();
+
+    // Curved "FLOW CYTOMETER" label hugging the outside top arc of the ring
+    drawCurvedLabel(ctx, "FLOW CYTOMETER", lx, ly, lensRadius + 11, ringColor);
+
+    if (SPRITES["cytometer.svg"]) {
+      ctx.drawImage(SPRITES["cytometer.svg"], lx - lensRadius * 1.18, ly - lensRadius * 1.18, lensRadius * 2.36, lensRadius * 2.36);
+    }
+    ctx.restore();
+  }
+
+  const tubeCanvas = document.getElementById("tubeCanvas");
+  let pointerStart = { x: 0, y: 0, time: 0 };
+
+  function getCanvasPos(e) {
+    const rect = tubeCanvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  tubeCanvas.addEventListener("pointerdown", e => {
+    const pos = getCanvasPos(e);
+    pointerStart = { x: pos.x, y: pos.y, time: Date.now() };
+    state.lens.active = true;
+    const offsetY = e.pointerType === "touch" ? -34 : 0;
+    state.lens.x = pos.x;
+    state.lens.y = Math.max(40, pos.y + offsetY);
+    drawTube();
+  });
+
+  tubeCanvas.addEventListener("pointermove", e => {
+    if (!state.lens.active) return;
+    const pos = getCanvasPos(e);
+    const offsetY = e.pointerType === "touch" ? -34 : 0;
+    state.lens.x = pos.x;
+    state.lens.y = Math.max(40, pos.y + offsetY);
+    drawTube();
+  });
+
+  tubeCanvas.addEventListener("pointerup", e => {
+    state.lens.active = false;
+    const pos = getCanvasPos(e);
+    const moved = Math.hypot(pos.x - pointerStart.x, pos.y - pointerStart.y);
+
+    if (moved < 14) {
+      let nearest = null;
+      let bestDist = 28;
+      state.cells.forEach(c => {
+        const d = Math.hypot(c.x - pos.x, c.y - pos.y);
+        if (d < bestDist) { bestDist = d; nearest = c; }
+      });
+      if (nearest) {
+        nearest.tagged = !nearest.tagged;
+        const taggedTotal = state.cells.filter(c => c.tagged).length;
+        document.getElementById("markedCountPill").textContent = `Tagged: ${taggedTotal}`;
+        drawTube();
+      }
+    }
+  });
+
+  function adjCount(key, delta) {
+    if (state.submitted) return;
+    state.counts[key] = Math.max(0, state.counts[key] + delta);
+    document.getElementById(`val-${key}`).textContent = state.counts[key];
+    const totalCalc = state.counts.naive + state.counts.sword + state.counts.shield;
+    document.getElementById("val-total-calc").textContent = totalCalc;
+  }
+
+  function selectOption(group, val, btn) {
+    if (state.submitted) return;
+    state[group] = val;
+    const rowId = group === "prot" ? "protRow" : "diagRow";
+    document.querySelectorAll(`#${rowId} .opt-pill`).forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+
+  function getExpectedRubric(sample) {
+    const total = sample.naive + sample.sword + sample.shield;
+    const armed = sample.sword + sample.shield;
+    const pct = (armed / total) * 100;
+
+    let prot = "low";
+    if (pct > 50) prot = "high";
+    else if (pct >= 25) prot = "mod";
+
+    let diag = "naive";
+    if (pct >= 25) {
+      diag = sample.shield >= sample.sword ? "antibody" : "cellular";
+    }
+    return { total, prot, diag, pct: Math.round(pct) };
+  }
+
+  function submitWorksheet() {
+    if (!state.prot || !state.diag) {
+      alert("Please select both a Degree of Protection and a Clinical Interpretation before submitting.");
+      return;
+    }
+
+    state.submitted = true;
+    state.samplesDone++;
+    const s = state.currentSample;
+    const exp = getExpectedRubric(s);
+
+    const countClose = Math.abs(state.counts.naive - s.naive) <= 2 &&
+                       Math.abs(state.counts.sword - s.sword) <= 1 &&
+                       Math.abs(state.counts.shield - s.shield) <= 1;
+    const diagRight = state.diag === exp.diag;
+    const protRight = state.prot === exp.prot;
+
+    if (diagRight) state.score++;
+
+    const fb = document.getElementById("sampleFeedback");
+    fb.innerHTML = `
+      <div class="feedback-box ${diagRight && protRight ? "good" : "warn"}">
+        <strong>${diagRight ? "✅ Spot-on Diagnosis!" : "🔎 Lab Review:"}</strong><br>
+        Actual counts: <strong>${exp.total} Total</strong> (${s.naive} Naive, ${s.sword} T-Cell Swords, ${s.shield} B-Cell Shields — ${exp.pct}% armed).<br>
+        ${s.note}
+        ${!countClose ? "<br><em>Tip: Use your scanner to tag each cell with a coloured ring so none are missed!</em>" : ""}
+      </div>
+    `;
+
+    const btn = document.getElementById("submitWsBtn");
+    if (state.samplesDone % 2 === 0) {
+      btn.textContent = "Unlock Mastery Challenge →";
+      btn.onclick = openChallenge;
+    } else {
+      btn.textContent = "Next Sample Tube →";
+      btn.onclick = loadNextSample;
+    }
+  }
+
+  function openChallenge() {
+    const ch = CHALLENGES[state.level];
+    document.getElementById("chalPrompt").textContent = ch.prompt;
+    document.getElementById("chalFeedback").innerHTML = "";
+    document.getElementById("chalNextBtn").style.display = "none";
+
+    const box = document.getElementById("chalOptions");
+    box.innerHTML = "";
+    ch.options.forEach((optText, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn";
+      btn.style.textAlign = "left";
+      btn.textContent = optText;
+      btn.onclick = () => {
+        document.querySelectorAll("#chalOptions .choice-btn").forEach(b => b.disabled = true);
+        const isRight = idx === ch.correct;
+        if (isRight) state.score++;
+        btn.classList.add("selected");
+        document.getElementById("chalFeedback").innerHTML = `
+          <div class="feedback-box ${isRight ? "good" : "warn"}">
+            <strong>${isRight ? "✅ Correct!" : "💡 Not quite:"}</strong> ${ch.explanation}
+          </div>
+        `;
+        document.getElementById("chalNextBtn").style.display = "block";
+      };
+      box.appendChild(btn);
+    });
+
+    showScreen("screen-challenge");
+  }
+
+  function showComplete() {
+    const cyto = CYTOMETERS[state.cytoIdx];
+    const sticker = document.getElementById("finalSticker");
+    sticker.style.background = cyto.ringColor;
+    sticker.innerHTML = `<img src="assets/B-cell-${cyto.cellColour}.svg" style="width:44px;height:44px;object-fit:contain;" alt="Badge"/><div style="font-size:0.7rem; color:#805a41; margin-top:2px; line-height:1.15;">Certified<br>${cyto.name}</div>`;
+
+    document.getElementById("finalSummary").innerHTML = `
+      You completed <strong>${state.samplesDone} sample tubes</strong> and the Mastery Challenge at <strong>${state.level.toUpperCase()}</strong> level!<br>
+      Please share quick feedback on our game using the button below.
+    `;
+
+    document.getElementById("feedbackLink").href = GOOGLE_FORM_URL;
+    showScreen("screen-complete");
+  }
+
+  function playMoreSamples() {
+    showScreen("screen-lab");
+    loadNextSample();
+  }
+</script>
+</body>
+</html>
